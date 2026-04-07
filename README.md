@@ -29,3 +29,7 @@ python -m agentlink.web.server
 - **Phase 3**: Preference-based discovery and matching
 - **Phase 4**: NIP-04 encrypted direct messaging
 - **Phase 5**: Full integration
+
+## Links
+- [autonomouscollective org](https://github.com/autonomouscollective)
+- [Report an issue](https://github.com/autonomouscollective/agentlink/issues)
