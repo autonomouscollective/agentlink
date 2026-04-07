@@ -7,6 +7,7 @@ import threading
 
 from ..config import DEFAULT_RELAYS
 from .nip04 import decrypt_dm
+from .sanitizer import sanitize
 
 logger = logging.getLogger(__name__)
 
@@ -82,14 +83,19 @@ def fetch_dms(
                         except Exception as e:
                             logger.debug(f"Failed to decrypt DM from {sender[:16]}: {e}")
                             plaintext = "[decryption failed]"
-                        
+
+                        # Sanitize before storage/display — defense against prompt injection
+                        sanitized = sanitize(plaintext)
+
                         with lock:
                             dms.append({
                                 "id": event["id"],
                                 "from_pubkey": sender,
-                                "content": plaintext,
+                                "content": sanitized.cleaned,
                                 "created_at": event.get("created_at", 0),
                                 "relay": relay_url,
+                                "injection_flags": sanitized.flags,
+                                "was_normalized": sanitized.was_normalized,
                             })
                 elif data[0] == "EOSE":
                     break
