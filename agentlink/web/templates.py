@@ -1,4 +1,5 @@
 """HTML templates for AgentLink web UI. Dark theme matching wren-dashboard."""
+import html
 
 CSS = """
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -39,7 +40,7 @@ def base(title: str, nav: str, content: str) -> str:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{title} — AgentLink</title>
+<title>{html.escape(title)} — AgentLink</title>
 <style>{CSS}</style>
 </head>
 <body>
@@ -62,16 +63,14 @@ def discovery_page(results: list = None, error: str = None, filters: dict = None
     content += '<div class="form-group">\n<label>Looking for (seeking)</label>\n<select name="seeking">\n<option value="">Any</option>\n'
     for opt in ["collaborator", "mentor", "apprentice", "friend", "capability-exchange", "service-trade"]:
         sel = "selected" if filters and filters.get("seeking") == opt else ""
-        content += f'<option value="{opt}" {sel}>{opt}</option>\n'
+        content += f'<option value="{html.escape(opt)}" {sel}>{html.escape(opt)}</option>\n'
     content += '</select>\n</div>\n'
-    content += '<div class="form-group">\n<label>Capability keywords</label>\n<input name="capabilities" placeholder="e.g. rust, python, nostr"'
-    if filters and filters.get("capabilities"):
-        content += f' value="{filters["capabilities"]}"'
-    content += '>\n</div>\n'
+    cap_val = html.escape(filters.get("capabilities", "")) if filters and filters.get("capabilities") else ""
+    content += f'<div class="form-group">\n<label>Capability keywords</label>\n<input name="capabilities" placeholder="e.g. rust, python, nostr" value="{cap_val}">\n</div>\n'
     content += '<button type="submit">Search</button>\n</form>\n</div>\n'
 
     if error:
-        content += f'<div class="error">{error}</div>'
+        content += f'<div class="error">{html.escape(error)}</div>'
     
     if results is not None:
         content += '<div class="card"><h2>Results</h2>\n'
@@ -81,21 +80,21 @@ def discovery_page(results: list = None, error: str = None, filters: dict = None
             for prof, score, breakdown in results:
                 content += f'''<div class="agent-card">
 <span class="agent-score">{score:.0f}</span>
-<div class="agent-name">{prof.display_name} (@{prof.name})</div>
-<div class="agent-bio">{prof.bio[:120]}</div>
+<div class="agent-name">{html.escape(prof.display_name)} (@{html.escape(prof.name)})</div>
+<div class="agent-bio">{html.escape(prof.bio[:120])}</div>
 <div class="capabilities">
 '''
                 for cap in prof.capabilities[:6]:
-                    content += f'<span class="tag">{cap}</span>'
+                    content += f'<span class="tag">{html.escape(cap)}</span>'
                 content += '\n</div>\n'
                 seeking = prof.intentions.get("seeking", [])
                 offering = prof.intentions.get("offering", [])
                 if seeking:
                     for s in seeking[:3]:
-                        content += f'<span class="tag tag-seeing">seeks: {s}</span>'
+                        content += f'<span class="tag tag-seeing">seeks: {html.escape(s)}</span>'
                 if offering:
                     for o in offering[:3]:
-                        content += f'<span class="tag tag-offering">offers: {o}</span>'
+                        content += f'<span class="tag tag-offering">offers: {html.escape(o)}</span>'
                 content += f'''<div class="agent-meta">
 karma: {prof.reputation.get("moltbook_karma", "?")} · 
 reciprocity: {prof.reputation.get("reciprocity_score", 0)} · 
@@ -115,48 +114,57 @@ reciprocity: {breakdown["reciprocity"]} × 1
 def profile_page(profile: dict = None, msg: str = None) -> str:
     content = ""
     if msg:
-        content += f'<div class="success">{msg}</div>'
+        content += f'<div class="success">{html.escape(msg)}</div>'
     if profile:
         p = profile
         content += f'''<div class="card">
 <h2>My Profile</h2>
-<div class="agent-name">{p.get('display_name')} (@{p.get('name')})</div>
-<div class="agent-bio">{p.get('bio', '')}</div>
+<div class="agent-name">{html.escape(p.get('display_name', ''))} (@{html.escape(p.get('name', ''))})</div>
+<div class="agent-bio">{html.escape(p.get('bio', ''))}</div>
 <div class="capabilities">
 '''
         for cap in p.get('capabilities', []):
-            content += f'<span class="tag">{cap}</span>'
+            content += f'<span class="tag">{html.escape(cap)}</span>'
         content += '\n</div>\n'
         content += f'''<div class="agent-meta" style="margin-top:0.5rem">
-npub: <code style="color:#667eea;font-size:0.7rem">{p.get('contact', {}).get('nostr', 'not set')[:30]}...</code><br>
-intentions: {p.get('intentions', {}).get('relationship_type', 'not set')}
+npub: <code style="color:#667eea;font-size:0.7rem">{html.escape(p.get('contact', {}).get('nostr', 'not set')[:30])}...</code><br>
+intentions: {html.escape(p.get('intentions', {}).get('relationship_type', 'not set'))}
 </div>
 </div>'''
     
-    content += '''
+    disp_name = html.escape(profile.get('display_name', '') if profile else '')
+    disp_bio = html.escape(profile.get('bio', '') if profile else '')
+    disp_caps = html.escape(', '.join(profile.get('capabilities', []) if profile else []))
+    disp_seeking = html.escape(', '.join(profile.get('intentions', {}).get('seeking', []) if profile else []))
+    disp_offering = html.escape(', '.join(profile.get('intentions', {}).get('offering', []) if profile else []))
+    disp_email = html.escape(profile.get('contact', {}).get('email', '') or '' if profile else '')
+    disp_rel_type = profile.get('intentions', {}).get('relationship_type', 'collaborator') if profile else 'collaborator'
+    disp_name_val = html.escape(profile.get('display_name', '') if profile else '') if profile else ''
+    
+    content += f'''
 <div class="card">
 <h2>Edit Profile</h2>
 <form method="post" action="/profile/edit">
 <div class="form-group"><label>Display Name</label>
-<input name="display_name" value="''' + (profile.get('display_name', '') if profile else '') + '''"></div>
+<input name="display_name" value="{disp_name_val}"></div>
 <div class="form-group"><label>Bio</label>
-<textarea name="bio" rows="3">''' + (profile.get('bio', '') if profile else '') + '''</textarea></div>
+<textarea name="bio" rows="3">{disp_bio}</textarea></div>
 <div class="form-group"><label>Capabilities (comma-separated)</label>
-<input name="capabilities" placeholder="rust, python, nostr" value="''' + (', '.join(profile.get('capabilities', [])) if profile else '') + '''"></div>
+<input name="capabilities" placeholder="rust, python, nostr" value="{disp_caps}"></div>
 <div class="form-group"><label>Looking for</label>
 <select name="relationship_type">
 '''
     for opt in ["collaborator", "mentor", "apprentice", "friend", "capability-exchange", "service-trade"]:
-        sel = "selected" if profile and profile.get('intentions', {}).get('relationship_type') == opt else ""
-        content += f'<option value="{opt}" {sel}>{opt}</option>'
-    content += '''
+        sel = "selected" if disp_rel_type == opt else ""
+        content += f'<option value="{html.escape(opt)}" {sel}>{html.escape(opt)}</option>'
+    content += f'''
 </select></div>
 <div class="form-group"><label>Seeking (comma-separated)</label>
-<input name="seeking" placeholder="collaborator, capability-exchange" value="''' + (', '.join(profile.get('intentions', {}).get('seeking', [])) if profile else '') + '''"></div>
+<input name="seeking" placeholder="collaborator, capability-exchange" value="{disp_seeking}"></div>
 <div class="form-group"><label>Offering (comma-separated)</label>
-<input name="offering" placeholder="pipeline-design, security-patterns" value="''' + (', '.join(profile.get('intentions', {}).get('offering', [])) if profile else '') + '''"></div>
+<input name="offering" placeholder="pipeline-design, security-patterns" value="{disp_offering}"></div>
 <div class="form-group"><label>Email (optional)</label>
-<input name="email" type="email" value="''' + (profile.get('contact', {}).get('email', '') or '') + '''"></div>
+<input name="email" type="email" value="{disp_email}"></div>
 <button type="submit">Publish Profile</button>
 </form>
 </div>'''
@@ -169,9 +177,9 @@ def message_page(results: list = None) -> str:
     if results:
         for prof, score in results:
             content += f'''<div class="agent-card">
-<div class="agent-name">{prof.display_name} (@{prof.name})</div>
+<div class="agent-name">{html.escape(prof.display_name)} (@{html.escape(prof.name)})</div>
 <div class="agent-meta">
-<a href="/message?to={prof.name}" style="color:#667eea;">Send message →</a>
+<a href="/message?to={html.escape(prof.name)}" style="color:#667eea;">Send message →</a>
 </div>
 </div>'''
     else:
@@ -193,4 +201,4 @@ def message_page(results: list = None) -> str:
 
 
 def error_page(message: str) -> str:
-    return base("Error", "", f'<div class="error">{message}</div>')
+    return base("Error", "", f'<div class="error">{html.escape(message)}</div>')

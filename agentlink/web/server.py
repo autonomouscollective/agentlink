@@ -199,8 +199,8 @@ class AgentLinkHandler(SimpleHTTPRequestHandler):
             for dm in dms:
                 from_ts = time.strftime("%Y-%m-%d %H:%M", time.gmtime(dm["created_at"]))
                 html += f'''<div style="border-bottom:1px solid #1e1e2e;padding:0.8rem 0">
-<div style="color:#667eea;font-size:0.85rem">from: {dm["from_pubkey"][:16]}... <span style="color:#666">via {dm["relay"].replace("wss://","")}</span></div>
-<div style="color:#e0e0e0;margin:0.3rem 0">{dm["content"][:200]}</div>
+<div style="color:#667eea;font-size:0.85rem">from: {dm["from_pubkey"][:16]}... <span style="color:#666">via {html.escape(dm["relay"].replace("wss://",""))}</span></div>
+<div style="color:#e0e0e0;margin:0.3rem 0">{html.escape(dm["content"][:200])}</div>
 <div style="color:#555;font-size:0.75rem">{from_ts} UTC</div>
 </div>\n'''
         html += '</div>\n'
